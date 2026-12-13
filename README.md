@@ -4,16 +4,18 @@ An open-source, privacy-first hospital operations platform foundation for patien
 
 > **Development status:** Early foundation. This repository is not a medical device, EHR replacement, or clinically validated system. Use synthetic data only. Do not enter real patient information.
 
-## Current foundation
+## Available foundation
 
-- Responsive hospital operations dashboard (existing UI preserved).
-- Email/password authentication with Better Auth and server-managed sessions.
-- PostgreSQL + Prisma schema for users, organizations, memberships, and audit events.
-- Hospital role/permission policy with deny-by-default checks.
-- Server-side organization membership guard.
-- Append-only audit event migration trigger.
-- HL7 FHIR R4 integration boundary.
-- Free local PostgreSQL development using Docker Compose.
+- Responsive hospital operations dashboard.
+- Better Auth email/password authentication and server-managed sessions.
+- PostgreSQL + Prisma tenant model for hospitals, memberships, and audit events.
+- Deny-by-default hospital roles and active-membership checks.
+- Patient profile registration with tenant-scoped medical record numbers.
+- Patient self-service profile creation for linked patient accounts.
+- Appointment requests, staff scheduling, doctor selection, and audited status transitions.
+- FHIR R4 integration boundary.
+- Append-only audit event migration.
+- Free local PostgreSQL development with Docker Compose.
 
 ## Local development
 
@@ -23,13 +25,21 @@ Requirements: Node.js 20+, npm, and Docker Compose.
 2. Replace `BETTER_AUTH_SECRET` with a fresh value from `openssl rand -base64 32`.
 3. Start the local database: `docker compose up -d`.
 4. Install dependencies: `npm install`.
-5. Generate Prisma Client: `npm run db:generate`.
+5. Validate and generate the database client: `npm run db:validate && npm run db:generate`.
 6. Apply migrations: `npm run db:deploy`.
 7. Start the app: `npm run dev`.
 8. Open `http://localhost:3000/sign-in` and register the intended administrator.
 9. Configure the three `BOOTSTRAP_*` values in `.env`, then run `npm run db:seed` to create the demo hospital and grant admin membership to that already-registered account.
+10. Register synthetic patient and staff accounts. The hospital administrator must provision active memberships before users can access hospital workflows.
 
-New accounts have no hospital access until an administrator explicitly provisions an active membership. The bootstrap seed must only be run by the trusted project/hospital owner.
+## Patient and appointment API
+
+- `GET/POST /api/patients` — tenant-scoped patient directory and registration.
+- `GET/POST /api/appointments` — appointment list, requests, and scheduling.
+- `PATCH /api/appointments/:appointmentId` — approved status transitions.
+- `GET /api/providers` — active doctors within the current hospital.
+
+Every endpoint validates the signed-in session and active hospital membership. Patient accounts are restricted to their own linked profile and appointments. Staff access is role-gated server-side. Writes and audit events are committed together.
 
 ## Documentation
 
@@ -51,10 +61,11 @@ All infrastructure choices must remain free/open-source unless the project owner
 ## Safety and privacy
 
 - Synthetic fixtures only in development and CI.
-- No autonomous diagnosis, prescribing, medication changes, or emergency triage decisions.
-- Clinical content is informational workflow support and must be reviewed by qualified staff.
-- Never commit secrets, patient identifiers, medical records, or production exports.
-- Security, clinical governance, privacy, and legal review are required before any real-world deployment.
+- Do not commit patient identifiers, clinical records, credentials, or production exports.
+- No autonomous diagnosis, prescribing, medication changes, treatment recommendations, or emergency triage.
+- Clinical and operational workflows require qualified human oversight.
+- This early scheduling feature does not calculate real provider availability, clinic hours, slot duration, or emergency priority.
+- Security, clinical governance, privacy, and legal review are required before real-world deployment.
 
 ## License
 

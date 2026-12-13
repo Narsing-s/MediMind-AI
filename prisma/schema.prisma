@@ -35,6 +35,10 @@ model User {
   accounts      Account[]
   memberships   Membership[]
   auditEvents   AuditEvent[] @relation("AuditActor")
+  patientProfiles Patient[] @relation("PatientAccount")
+  createdPatients Patient[] @relation("PatientCreator")
+  createdAppointments Appointment[] @relation("AppointmentCreator")
+  assignedAppointments Appointment[] @relation("AppointmentProvider")
 }
 
 model Session {
@@ -90,6 +94,8 @@ model Organization {
   updatedAt   DateTime     @updatedAt
   memberships Membership[]
   auditEvents AuditEvent[]
+  patients    Patient[]
+  appointments Appointment[]
 
   @@index([name])
 }
@@ -126,4 +132,60 @@ model AuditEvent {
   @@index([organizationId, createdAt])
   @@index([actorUserId, createdAt])
   @@index([resourceType, resourceId])
+}
+
+enum AppointmentStatus {
+  REQUESTED
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum VisitType {
+  CONSULTATION
+  FOLLOW_UP
+  GENERAL
+}
+
+model Patient {
+  id                 String       @id @default(cuid())
+  organizationId     String
+  userId             String?
+  createdByUserId    String
+  medicalRecordNumber String
+  fullName           String
+  dateOfBirth        DateTime?
+  phone              String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user               User?        @relation("PatientAccount", fields: [userId], references: [id], onDelete: SetNull)
+  createdBy          User         @relation("PatientCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  appointments       Appointment[]
+
+  @@unique([organizationId, medicalRecordNumber])
+  @@unique([organizationId, userId])
+  @@index([organizationId, fullName])
+  @@index([createdByUserId])
+}
+
+model Appointment {
+  id              String            @id @default(cuid())
+  organizationId  String
+  patientId       String
+  providerUserId  String?
+  createdByUserId String
+  scheduledAt     DateTime
+  visitType       VisitType
+  status          AppointmentStatus @default(REQUESTED)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  organization    Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  patient         Patient            @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  provider        User?              @relation("AppointmentProvider", fields: [providerUserId], references: [id], onDelete: Restrict)
+  createdBy       User               @relation("AppointmentCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, scheduledAt, status])
+  @@index([patientId, scheduledAt])
+  @@index([providerUserId, scheduledAt])
 }
