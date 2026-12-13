@@ -8,12 +8,28 @@ This project is an early software foundation, not a certified or clinically vali
 - Secrets belong in approved secret stores and must never be committed.
 - Define retention, deletion, backup, and breach-response policies before processing real data.
 
-## Access control
-- Enforce authorization on the server for every resource and action.
-- Scope every query by organization/tenant and the authenticated subject's permissions.
-- Apply least privilege, deny by default, and separate patient, clinician, nurse, pharmacist, laboratory, billing, and administrator roles.
-- Do not rely on hidden UI controls as access control.
-- Require step-up authentication for sensitive administrative operations where supported.
+## Identity and access
+- Better Auth manages email/password credentials and server-side sessions; passwords are hashed by the library.
+- Session cookies are HTTP-only, SameSite=Lax, and Secure in production.
+- Password minimum length is 12 characters.
+- Hospital roles are checked server-side; browser-supplied roles are never authoritative.
+- Every tenant data operation must validate the session and active membership for the requested organization.
+- New registrations receive no hospital membership by default.
+- The bootstrap seed is an explicit owner-operated setup step for an already registered account.
+- Email verification delivery, MFA, password recovery, invitation expiry, and account lifecycle controls are not yet implemented.
+
+## Tenant isolation
+- Every future patient/clinical data model must include organization scope.
+- Query all tenant data through server-side repositories that require an authenticated membership context.
+- Add PostgreSQL row-level security before any clinical data is introduced.
+- Cross-tenant access tests are mandatory before production.
+- Never trust a tenant ID, role, actor ID, or permission supplied by the browser.
+
+## Audit
+- Audit events record actor, organization, action, resource type/identifier, correlation ID, outcome, and timestamp.
+- The initial PostgreSQL migration prevents update/delete of audit rows.
+- Do not store clinical narratives, passwords, tokens, or unnecessary personal data in audit metadata.
+- Restrict access to audit history and define retention/monitoring procedures before production.
 
 ## Clinical safety
 - No autonomous diagnosis, prescribing, medication changes, treatment recommendations, or emergency triage.
@@ -31,7 +47,7 @@ This project is an early software foundation, not a certified or clinically vali
 
 ## Technical controls
 - TLS for all network traffic and encryption at rest for databases/backups.
-- Secure, HTTP-only, SameSite cookies; CSRF protection where applicable; rate limits and abuse monitoring.
+- Secure cookies, CSRF/origin checks, rate limits and abuse monitoring.
 - Content Security Policy and security headers reviewed before production.
 - Input validation at trust boundaries and parameterized database queries.
 - Dependency scanning, secret scanning, SAST, backups, restore tests, and incident response drills.
@@ -41,4 +57,4 @@ This project is an early software foundation, not a certified or clinically vali
 Before any real deployment, obtain legal, security, clinical, and privacy review for applicable Indian requirements, including the Digital Personal Data Protection Act and rules, applicable health-sector requirements, and ABDM participation/interoperability specifications. Do not claim compliance solely because FHIR is supported.
 
 ## Release gate
-A production release is blocked until identity, authorization, tenant isolation, consent, audit, encryption, backup/restore, penetration testing, clinical governance, and legal review have been independently validated.
+A production release is blocked until identity, MFA, verification/recovery, authorization, tenant isolation/RLS, consent, audit, encryption, backup/restore, penetration testing, clinical governance, and legal review have been independently validated.
