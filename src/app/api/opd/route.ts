@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
         select: { id: true, queueNumber: true }
       });
       if (existing) throw new Error("Patient already has an active OPD visit today.");
-      const queueNumber = `OPD-${serviceDate.toISOString().slice(0,10).replaceAll("-", "")}-${randomUUID().slice(0,6).toUpperCase()}`;
+      const queueNumber = `OPD-${serviceDate.toISOString().slice(0,10).replaceAll("-", "")}-${randomUUID().slice(0,8).toUpperCase()}`;
       const created = await tx.opdVisit.create({
         data: { organizationId, patientId, queueNumber, serviceDate, checkedInByUserId: session.user.id },
         select: { id: true, queueNumber: true, checkedInAt: true, status: true }
@@ -78,6 +78,7 @@ export async function POST(request: NextRequest) {
     const message = error instanceof Error ? error.message : "";
     if (message.includes("already has an active")) return NextResponse.json({ error: message }, { status: 409 });
     if (message.includes("Patient not found")) return NextResponse.json({ error: message }, { status: 404 });
+    if (message.includes("OpdVisit_one_active_per_patient_day_key") || (typeof error === "object" && error !== null && "code" in error && error.code === "P2002")) return NextResponse.json({ error: "This patient already has an active OPD visit today. Refresh the queue." }, { status: 409 });
     return NextResponse.json({ error: "Unable to check in synthetic patient or organization access denied." }, { status: 403 });
   }
 }
