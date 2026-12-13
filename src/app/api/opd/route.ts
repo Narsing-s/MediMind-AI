@@ -5,6 +5,7 @@ import { requireOrganizationMembership } from "@/lib/tenant";
 import { withTenantDatabase } from "@/lib/tenant-db";
 import { syntheticPatientModeEnabled } from "@/lib/synthetic-mode";
 import { recordAuditEvent, recordAuditEventInTransaction } from "@/lib/audit";
+import { canTransitionOpdVisit, type OpdStatus } from "@/lib/opd-policy";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -103,11 +104,9 @@ export async function PATCH(request: NextRequest) {
       select: { status: true }
     }));
     if (!current) return NextResponse.json({ error: "OPD visit not found." }, { status: 404 });
-    const allowed =
-      (current.status === "WAITING" && nextStatus === "IN_CONSULTATION" && ["HOSPITAL_ADMIN", "DOCTOR"].includes(membership.role)) ||
-      (current.status === "WAITING" && nextStatus === "CANCELLED") ||
-      (current.status === "IN_CONSULTATION" && nextStatus === "COMPLETED" && ["HOSPITAL_ADMIN", "DOCTOR"].includes(membership.role));
-    if (!allowed) return NextResponse.json({ error: "This role cannot perform that queue transition." }, { status: 403 });
+    if (!canTransitionOpdVisit(membership.role, current.status, nextStatus as OpdStatus)) {
+      return NextResponse.json({ error: "This role cannot perform that queue transition." }, { status: 403 });
+    }
     const changed = await withTenantDatabase(organizationId, async (tx) => {
       const result = await tx.opdVisit.updateMany({
         where: { id: visitId, organizationId, status: current.status },
