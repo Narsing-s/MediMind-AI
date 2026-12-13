@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AppointmentStatus, MembershipRole, VisitType } from "@prisma/client";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { recordAuditEvent } from "@/lib/audit";
 import { hasPermission, type HospitalRole } from "@/lib/permissions";
 import { AuthenticationRequiredError, OrganizationAccessDeniedError, requireOrganizationMembership } from "@/lib/tenant";
 
@@ -73,16 +71,19 @@ export async function POST(request: NextRequest) {
       });
       if (conflict) return NextResponse.json({ error: "PROVIDER_SLOT_UNAVAILABLE" }, { status: 409 });
     }
-    const appointment = await prisma.appointment.create({
-      data: {
-        organizationId, patientId, createdByUserId: session.user.id,
-        scheduledAt, visitType: visitType as VisitType,
-        status: isPatient ? AppointmentStatus.REQUESTED : AppointmentStatus.CONFIRMED,
-        ...(providerUserId ? { providerUserId } : {})
-      },
-      select: { id: true, scheduledAt: true, visitType: true, status: true, patient: { select: { id: true, fullName: true } } }
+    const appointment = await prisma.$transaction(async (tx) => {
+      const created = await tx.appointment.create({
+        data: {
+          organizationId, patientId, createdByUserId: session.user.id,
+          scheduledAt, visitType: visitType as VisitType,
+          status: isPatient ? AppointmentStatus.REQUESTED : AppointmentStatus.CONFIRMED,
+          ...(providerUserId ? { providerUserId } : {})
+        },
+        select: { id: true, scheduledAt: true, visitType: true, status: true, patient: { select: { id: true, fullName: true } } }
+      });
+      await tx.auditEvent.create({ data: { organizationId, actorUserId: session.user.id, action: "CREATE", resourceType: "APPOINTMENT", resourceId: created.id } });
+      return created;
     });
-    await recordAuditEvent({ membership, action: "CREATE", resourceType: "APPOINTMENT", resourceId: appointment.id });
     return NextResponse.json({ appointment }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) { return errorResponse(error); }
 }
