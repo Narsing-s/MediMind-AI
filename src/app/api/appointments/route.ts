@@ -4,7 +4,7 @@ import { requireOrganizationMembership } from "@/lib/tenant";
 import { withTenantDatabase } from "@/lib/tenant-db";
 import { syntheticPatientModeEnabled } from "@/lib/synthetic-mode";
 import { recordAuditEvent } from "@/lib/audit";
-import { encryptPatientProfile } from "@/lib/patient-encryption";
+import { encryptOpaquePayload } from "@/lib/patient-encryption";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
           organizationId,
           patientId,
           startsAt,
-          detailsCiphertext: encryptPatientProfile({ givenName: "Synthetic", familyName: "Appointment", dateOfBirth: "2000-01-01" }),
+          detailsCiphertext: encryptOpaquePayload({ kind: "SYNTHETIC_APPOINTMENT", note: "No clinical notes" }),
           createdByUserId: session.user.id
         },
         select: { id: true, patientId: true, startsAt: true, status: true }
