@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type EligibleStaff = { userId: string; role: "DOCTOR" | "NURSE"; name: string; email: string };
 type StaffProfile = { id: string; userId: string; displayName: string; designation: string; department: string; extension: string | null };
@@ -16,7 +16,7 @@ export function StaffWorkspace({ organizationId }: { organizationId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     const response = await fetch(`/api/staff?organizationId=${encodeURIComponent(organizationId)}`, { cache: "no-store" });
     const result = await response.json() as { profiles?: StaffProfile[]; eligibleStaff?: EligibleStaff[]; error?: string };
     if (!response.ok) throw new Error(result.error ?? "Unable to load staff directory.");
@@ -26,9 +26,9 @@ export function StaffWorkspace({ organizationId }: { organizationId: string }) {
       setSelectedUser(result.eligibleStaff[0].userId);
       setDisplayName(result.eligibleStaff[0].name);
     }
-  }
+  }, [organizationId]);
 
-  useEffect(() => { void load().catch((reason: unknown) => setMessage(reason instanceof Error ? reason.message : "Unable to load staff.")); }, [organizationId]);
+  useEffect(() => { void load().catch((reason: unknown) => setMessage(reason instanceof Error ? reason.message : "Unable to load staff.")); }, [load]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
