@@ -25,15 +25,17 @@ export const permissions = [
   "laboratory:manage",
   "billing:read",
   "billing:manage",
-  "own-record:read"
+  "own-record:read",
+  "opd:read",
+  "opd:write"
 ] as const;
 
 export type HospitalPermission = (typeof permissions)[number];
 
 const grants: Record<HospitalRole, readonly HospitalPermission[]> = {
   HOSPITAL_ADMIN: permissions,
-  DOCTOR: ["patient:read", "patient:write", "appointment:read", "appointment:write", "clinical:read", "clinical:write", "laboratory:read"],
-  NURSE: ["patient:read", "appointment:read", "appointment:write", "clinical:read", "clinical:write", "laboratory:read"],
+  DOCTOR: ["patient:read", "patient:write", "appointment:read", "appointment:write", "clinical:read", "clinical:write", "laboratory:read", "opd:read", "opd:write"],
+  NURSE: ["patient:read", "appointment:read", "appointment:write", "clinical:read", "clinical:write", "laboratory:read", "opd:read", "opd:write"],
   PHARMACIST: ["patient:read", "pharmacy:read", "pharmacy:manage"],
   LAB_TECHNICIAN: ["patient:read", "laboratory:read", "laboratory:manage"],
   BILLING_STAFF: ["patient:read", "billing:read", "billing:manage"],

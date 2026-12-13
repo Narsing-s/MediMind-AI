@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { FormEvent, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 
@@ -33,7 +35,7 @@ export default function SignInPage() {
 
   return <main className="auth-shell">
     <section className="auth-card">
-      <a className="brand auth-brand" href="/"><span className="brand-mark">M</span><span>MediMind<span className="brand-ai"> AI</span></span></a>
+      <Link className="brand auth-brand" href="/"><span className="brand-mark">M</span><span>MediMind<span className="brand-ai"> AI</span></span></Link>
       <span className="eyebrow">SECURE HOSPITAL WORKSPACE</span>
       <h1>{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
       <p className="auth-intro">Sign in to access your authorized MediMind workspace.</p>
