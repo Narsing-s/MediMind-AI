@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, "feat/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "feat/**"]
   workflow_dispatch:
 
 permissions:
@@ -18,10 +18,26 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: medimind
+          POSTGRES_PASSWORD: medimind_dev_only
+          POSTGRES_DB: medimind_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U medimind -d medimind_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
-      DATABASE_URL: postgresql://medimind:medimind_dev_only@localhost:5432/medimind_test
+      DATABASE_URL: postgresql://medimind:medimind_dev_only@localhost:5432/medimind_test?schema=public
       BETTER_AUTH_SECRET: ci-only-secret-that-is-not-used-for-real-users-123456
       BETTER_AUTH_URL: http://localhost:3000
+      MEDIMIND_ENABLE_SYNTHETIC_PATIENTS: "true"
+      PATIENT_DATA_ENCRYPTION_KEY: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,6 +49,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Generate Prisma Client
         run: npm run db:generate
+      - name: Apply database migrations
+        run: npm run db:deploy
       - name: Type check
         run: npm run typecheck
       - name: Lint
