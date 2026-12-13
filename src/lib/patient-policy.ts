@@ -1,4 +1,4 @@
-import { hasPermission, type HospitalRole } from "@/lib/permissions";
+import { hasPermission, type HospitalRole } from "./permissions";
 
 export function canReadPatientRecords(role: HospitalRole): boolean {
   return role === "PATIENT" || hasPermission(role, "patient:read");
