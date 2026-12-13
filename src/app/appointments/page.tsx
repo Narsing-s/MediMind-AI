@@ -20,7 +20,7 @@ export default async function AppointmentsPage() {
   });
   const selected = memberships[0];
   if (!selected) return <main className="patient-page"><a href="/">← Dashboard</a><h1>Appointments</h1><p>You do not have an active hospital membership.</p></main>;
-  if (!isHospitalRole(selected.role) || !hasPermission(selected.role, "appointment:read")) {
+  if (!isHospitalRole(selected.role) || selected.role === "PATIENT" || !hasPermission(selected.role, "appointment:read")) {
     return <main className="patient-page"><a href="/">← Dashboard</a><h1>Appointments</h1><p>Your hospital role does not allow appointment access.</p></main>;
   }
   let patients: Array<{ id: string; recordNumber: string }> = [];
