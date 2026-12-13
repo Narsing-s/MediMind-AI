@@ -14,7 +14,8 @@ export function PatientRegistrationForm({ organizationId }: { organizationId: st
     setBusy(true);
     setMessage("");
     setError(false);
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const payload = {
       organizationId,
       recordNumber: String(form.get("recordNumber") ?? ""),
@@ -31,7 +32,7 @@ export function PatientRegistrationForm({ organizationId }: { organizationId: st
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Unable to register demo patient.");
-      event.currentTarget.reset();
+      formElement.reset();
       setMessage("Synthetic patient registered.");
       router.refresh();
     } catch (reason) {
