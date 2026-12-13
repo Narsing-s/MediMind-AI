@@ -5,6 +5,7 @@ This project is an early software foundation, not a certified or clinically vali
 ## Data classification
 - Development and CI must use generated synthetic records only.
 - Do not upload real patient data, screenshots, exports, credentials, or production logs to this repository.
+- Patient registration deliberately collects only a name plus optional date of birth and phone in this initial slice. Avoid clinical narratives and unnecessary identifiers.
 - Secrets belong in approved secret stores and must never be committed.
 - Define retention, deletion, backup, and breach-response policies before processing real data.
 
@@ -13,15 +14,18 @@ This project is an early software foundation, not a certified or clinically vali
 - Session cookies are HTTP-only, SameSite=Lax, and Secure in production.
 - Password minimum length is 12 characters.
 - Hospital roles are checked server-side; browser-supplied roles are never authoritative.
-- Every tenant data operation must validate the session and active membership for the requested organization.
+- Every tenant data operation validates the session and active membership for the requested organization.
 - New registrations receive no hospital membership by default.
 - The bootstrap seed is an explicit owner-operated setup step for an already registered account.
 - Email verification delivery, MFA, password recovery, invitation expiry, and account lifecycle controls are not yet implemented.
 
 ## Tenant isolation
-- Every future patient/clinical data model must include organization scope.
-- Query all tenant data through server-side repositories that require an authenticated membership context.
-- Add PostgreSQL row-level security before any clinical data is introduced.
+- Patient and appointment tables carry organization scope.
+- Patient accounts can query only their own linked profile and appointments.
+- Staff access is role-checked in server routes, not inferred from UI visibility.
+- Doctor selection is limited to active doctor memberships within the selected organization.
+- Audit rows are written in the same database transaction as patient/appointment mutations.
+- Add PostgreSQL row-level security before introducing clinical data.
 - Cross-tenant access tests are mandatory before production.
 - Never trust a tenant ID, role, actor ID, or permission supplied by the browser.
 
@@ -30,6 +34,13 @@ This project is an early software foundation, not a certified or clinically vali
 - The initial PostgreSQL migration prevents update/delete of audit rows.
 - Do not store clinical narratives, passwords, tokens, or unnecessary personal data in audit metadata.
 - Restrict access to audit history and define retention/monitoring procedures before production.
+
+## Appointment workflow limits
+- Appointment requests from patient accounts remain REQUESTED until staff confirmation.
+- Staff can confirm/cancel requests and cancel/complete confirmed visits.
+- Patients can cancel only their own pending requests.
+- The current slot conflict check only detects an exact timestamp collision for the same doctor. It is not a full scheduling engine and must not be treated as proof of availability.
+- No notifications, reminder delivery, payment, triage, or clinical prioritization is implemented.
 
 ## Clinical safety
 - No autonomous diagnosis, prescribing, medication changes, treatment recommendations, or emergency triage.
