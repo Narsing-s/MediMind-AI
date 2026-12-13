@@ -23,6 +23,12 @@ enum MembershipStatus {
   SUSPENDED
 }
 
+enum AppointmentStatus {
+  SCHEDULED
+  CANCELLED
+  COMPLETED
+}
+
 model User {
   id            String       @id
   name          String
@@ -90,6 +96,8 @@ model Organization {
   updatedAt   DateTime     @updatedAt
   memberships Membership[]
   auditEvents AuditEvent[]
+  patients    Patient[]
+  appointments Appointment[]
 
   @@index([name])
 }
@@ -126,4 +134,37 @@ model AuditEvent {
   @@index([organizationId, createdAt])
   @@index([actorUserId, createdAt])
   @@index([resourceType, resourceId])
+}
+
+model Patient {
+  id                String   @id @default(cuid())
+  organizationId    String
+  recordNumber      String
+  profileCiphertext String   @db.Text
+  createdByUserId   String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  appointments      Appointment[]
+
+  @@unique([organizationId, recordNumber])
+  @@unique([organizationId, id])
+  @@index([organizationId, createdAt])
+}
+
+model Appointment {
+  id                String            @id @default(cuid())
+  organizationId    String
+  patientId         String
+  startsAt          DateTime
+  status            AppointmentStatus @default(SCHEDULED)
+  detailsCiphertext String            @db.Text
+  createdByUserId   String
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  organization      Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  patient           Patient           @relation(fields: [organizationId, patientId], references: [organizationId, id], onDelete: Restrict)
+
+  @@index([organizationId, startsAt, status])
+  @@index([organizationId, patientId])
 }
