@@ -11,3 +11,5 @@ coverage
 .expo
 android
 ios
+/src/generated
+/prisma/*.db
