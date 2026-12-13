@@ -104,7 +104,6 @@ model Organization {
   memberships Membership[]
   auditEvents AuditEvent[]
   patients    Patient[]
-  opdVisits   OpdVisit[]
 
   @@index([name])
 }
@@ -206,7 +205,6 @@ model OpdVisit {
   checkedInByUserId String
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
-  organization      Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   patient           Patient       @relation(fields: [organizationId, patientId], references: [organizationId, id], onDelete: Restrict)
 
   @@unique([organizationId, queueNumber])
