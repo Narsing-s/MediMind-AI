@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { hasPermission, isHospitalRole } from "@/lib/permissions";
 import { requireOrganizationMembership } from "@/lib/tenant";
 import { withTenantDatabase } from "@/lib/tenant-db";
+import { recordAuditEvent } from "@/lib/audit";
 import { syntheticPatientModeEnabled } from "@/lib/synthetic-mode";
 import { AppointmentWorkspace } from "@/components/appointment-workspace";
 
@@ -39,6 +40,7 @@ export default async function AppointmentsPage() {
       });
       patients = data.patientRows;
       appointments = data.appointmentRows.map((row) => ({ id: row.id, patientId: row.patientId, patientRecordNumber: row.patient.recordNumber, startsAt: row.startsAt.toISOString(), status: row.status }));
+      await recordAuditEvent({ membership: { organizationId: selected.organizationId, userId: session.user.id }, action: "READ", resourceType: "APPOINTMENT" });
     } catch {
       loadError = "Unable to load the synthetic scheduling workspace. Check database migration and encryption configuration.";
     }
