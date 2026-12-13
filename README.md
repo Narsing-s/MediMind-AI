@@ -59,3 +59,7 @@ All infrastructure choices must remain free/open-source unless the project owner
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+### Synthetic patient workflow (local development only)
+
+The patient and appointment modules are intentionally disabled by default and always disabled in production. For a local synthetic-data test, generate a separate encryption key with `openssl rand -base64 32`, set `PATIENT_DATA_ENCRYPTION_KEY`, and set `MEDIMIND_ENABLE_SYNTHETIC_PATIENTS=true` in `.env`. Apply the new migration with `npm run db:deploy`, then run `npm run db:generate`. The migration creates a restricted `medimind_app` database role; the application database user must be permitted to `SET ROLE medimind_app` for row-level security to apply. Use fictional data only.
