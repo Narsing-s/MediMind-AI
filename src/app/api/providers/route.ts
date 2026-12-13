@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MembershipRole } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
 import { requireOrganizationMembership, AuthenticationRequiredError, OrganizationAccessDeniedError } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
@@ -7,8 +8,9 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   try {
     const organizationId = request.nextUrl.searchParams.get("organizationId") ?? "";
-    await requireOrganizationMembership(organizationId);
-    const providers = await (await import("@/lib/prisma")).prisma.membership.findMany({
+    const { membership } = await requireOrganizationMembership(organizationId);
+    if (!["PATIENT", "HOSPITAL_ADMIN", "DOCTOR", "NURSE"].includes(membership.role)) return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+    const providers = await prisma.membership.findMany({
       where: { organizationId, role: MembershipRole.DOCTOR, status: "ACTIVE" },
       orderBy: { user: { name: "asc" } },
       select: { user: { select: { id: true, name: true } } }
