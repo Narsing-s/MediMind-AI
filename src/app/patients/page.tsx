@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
@@ -21,9 +22,9 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
     orderBy: { createdAt: "asc" }
   });
   const selected = memberships.find((item) => item.organizationId === params.organizationId) ?? memberships[0];
-  if (!selected) return <main className="patient-page"><a href="/">← Dashboard</a><h1>Patient directory</h1><p>You do not have an active hospital membership.</p></main>;
+  if (!selected) return <main className="patient-page"><Link href="/">← Dashboard</Link><h1>Patient directory</h1><p>You do not have an active hospital membership.</p></main>;
   if (!isHospitalRole(selected.role) || !hasPermission(selected.role, "patient:read")) {
-    return <main className="patient-page"><a href="/">← Dashboard</a><h1>Patient directory</h1><p>Your hospital role does not allow access to this directory.</p></main>;
+    return <main className="patient-page"><Link href="/">← Dashboard</Link><h1>Patient directory</h1><p>Your hospital role does not allow access to this directory.</p></main>;
   }
 
   let patients: Array<{ id: string; recordNumber: string; givenName: string; familyName: string; dateOfBirth: string; createdAt: string }> = [];
@@ -45,7 +46,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
 
   const canRegister = isHospitalRole(selected.role) && hasPermission(selected.role, "patient:write");
   return <main className="patient-page">
-    <header className="patient-page-header"><div><a href="/">← Hospital dashboard</a><span className="eyebrow">PATIENT SERVICES</span><h1>Patient directory</h1><p>{selected.organization.name} · development workspace</p></div><span className="synthetic-chip">Synthetic data only</span></header>
+    <header className="patient-page-header"><div><Link href="/">← Hospital dashboard</Link><span className="eyebrow">PATIENT SERVICES</span><h1>Patient directory</h1><p>{selected.organization.name} · development workspace</p></div><span className="synthetic-chip">Synthetic data only</span></header>
     {!syntheticPatientModeEnabled() && <div className="patient-warning"><strong>Patient workflows are disabled.</strong><p>Enable the synthetic-only development flag locally. Production patient records are not supported.</p></div>}
     {loadError && <div className="patient-warning">{loadError}</div>}
     <div className="patient-layout">
