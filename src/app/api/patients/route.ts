@@ -1,12 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { MembershipRole } from "@prisma/client";
-import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { recordAuditEvent } from "@/lib/audit";
 import { hasPermission, type HospitalRole } from "@/lib/permissions";
 import { AuthenticationRequiredError, OrganizationAccessDeniedError, requireOrganizationMembership } from "@/lib/tenant";
-import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +48,7 @@ export async function POST(request: NextRequest) {
     if (input.dateOfBirth !== undefined && input.dateOfBirth !== "") {
       if (typeof input.dateOfBirth !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(input.dateOfBirth)) return NextResponse.json({ error: "INVALID_DATE_OF_BIRTH" }, { status: 400 });
       dateOfBirth = new Date(input.dateOfBirth + "T00:00:00.000Z");
-      if (Number.isNaN(dateOfBirth.getTime()) || dateOfBirth > new Date()) return NextResponse.json({ error: "INVALID_DATE_OF_BIRTH" }, { status: 400 });
+      if (Number.isNaN(dateOfBirth.getTime()) || dateOfBirth.toISOString().slice(0, 10) !== input.dateOfBirth || dateOfBirth > new Date()) return NextResponse.json({ error: "INVALID_DATE_OF_BIRTH" }, { status: 400 });
     }
     const phone = typeof input.phone === "string" ? input.phone.trim() : "";
     if (phone && !/^\+?[0-9 ()-]{7,20}$/.test(phone)) return NextResponse.json({ error: "INVALID_PHONE" }, { status: 400 });
@@ -65,19 +62,22 @@ export async function POST(request: NextRequest) {
       if (!linkedMembership) return NextResponse.json({ error: "PATIENT_ACCOUNT_NOT_FOUND" }, { status: 400 });
       linkedUserId = linkedMembership.userId;
     }
-    const patient = await prisma.patient.create({
-      data: {
-        organizationId,
-        createdByUserId: session.user.id,
-        medicalRecordNumber: "MM-" + randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase(),
-        fullName,
-        ...(dateOfBirth ? { dateOfBirth } : {}),
-        ...(phone ? { phone } : {}),
-        ...(linkedUserId ? { userId: linkedUserId } : {})
-      },
-      select: { id: true, medicalRecordNumber: true, fullName: true, createdAt: true }
+    const patient = await prisma.$transaction(async (tx) => {
+      const created = await tx.patient.create({
+        data: {
+          organizationId,
+          createdByUserId: session.user.id,
+          medicalRecordNumber: "MM-" + randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase(),
+          fullName,
+          ...(dateOfBirth ? { dateOfBirth } : {}),
+          ...(phone ? { phone } : {}),
+          ...(linkedUserId ? { userId: linkedUserId } : {})
+        },
+        select: { id: true, medicalRecordNumber: true, fullName: true, createdAt: true }
+      });
+      await tx.auditEvent.create({ data: { organizationId, actorUserId: session.user.id, action: "CREATE", resourceType: "PATIENT", resourceId: created.id } });
+      return created;
     });
-    await recordAuditEvent({ membership, action: "CREATE", resourceType: "PATIENT", resourceId: patient.id });
     return NextResponse.json({ patient }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) { return errorResponse(error); }
 }
