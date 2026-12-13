@@ -48,6 +48,10 @@ export function PatientOperations({ organizations }: { organizations: Organizati
       const data = await appointmentResponse.json() as { appointments: Appointment[] };
       setAppointments(data.appointments);
     }
+    if (providerResponse.ok) {
+      const data = await providerResponse.json() as { providers: Provider[] };
+      setProviders(data.providers);
+    }
   }, [organizationId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
@@ -85,7 +89,18 @@ export function PatientOperations({ organizations }: { organizations: Organizati
     finally { setBusy(false); }
   }
 
-  async function changeAppointmentStatus(appointmentId: string, status: string) {\n    setBusy(true); setMessage("");\n    try {\n      const response = await fetch(`/api/appointments/${encodeURIComponent(appointmentId)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ organizationId, status }) });\n      const data = await response.json() as { error?: string };\n      if (!response.ok) throw new Error(data.error ?? "Unable to update appointment.");\n      setMessage("Appointment status updated."); await refresh();\n    } catch (error) { setMessage(error instanceof Error ? error.message : "Unable to update appointment."); }\n    finally { setBusy(false); }\n  }\n\n  if (!organizations.length) return null;
+  async function changeAppointmentStatus(appointmentId: string, status: string) {
+    setBusy(true); setMessage("");
+    try {
+      const response = await fetch(`/api/appointments/${encodeURIComponent(appointmentId)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ organizationId, status }) });
+      const data = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "Unable to update appointment.");
+      setMessage("Appointment status updated."); await refresh();
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Unable to update appointment."); }
+    finally { setBusy(false); }
+  }
+
+  if (!organizations.length) return null;
   const role = organization?.role ?? "";
   const showPatientForm = canWritePatients(role) || (role === "PATIENT" && patients.length === 0);
   const showPatientList = canReadPatients(role);
@@ -108,7 +123,8 @@ export function PatientOperations({ organizations }: { organizations: Organizati
       {showAppointmentForm && <article className="ops-card"><div className="ops-card-title"><span className="module-icon">◷</span><div><h3>{role === "PATIENT" ? "Request an appointment" : "Schedule an appointment"}</h3><p>{role === "PATIENT" ? "Your hospital must confirm the request." : "Choose a patient and future appointment time."}</p></div></div>
         <form className="ops-form" onSubmit={createAppointment}>
           <label>Patient<select required value={selectedPatient} onChange={e => setSelectedPatient(e.target.value)}><option value="">Select patient</option>{patients.map(patient => <option key={patient.id} value={patient.id}>{patient.fullName} · {patient.medicalRecordNumber}</option>)}</select></label>
-          <label>Doctor <small>(optional)</small><select value={providerUserId} onChange={e => setProviderUserId(e.target.value)}><option value="">Assign later</option>{providers.map(provider => <option key={provider.id} value={provider.id}>{provider.name}</option>)}</select></label>\n          <label>Date and time<input type="datetime-local" required value={scheduledAt} min={new Date(Date.now()+60*60*1000).toISOString().slice(0,16)} onChange={e => setScheduledAt(e.target.value)} /></label>
+          <label>Doctor <small>(optional)</small><select value={providerUserId} onChange={e => setProviderUserId(e.target.value)}><option value="">Assign later</option>{providers.map(provider => <option key={provider.id} value={provider.id}>{provider.name}</option>)}</select></label>
+          <label>Date and time<input type="datetime-local" required value={scheduledAt} min={new Date(Date.now()+60*60*1000).toISOString().slice(0,16)} onChange={e => setScheduledAt(e.target.value)} /></label>
           <label>Visit type<select value={visitType} onChange={e => setVisitType(e.target.value)}><option value="CONSULTATION">Consultation</option><option value="FOLLOW_UP">Follow-up</option><option value="GENERAL">General visit</option></select></label>
           <button className="ops-submit" disabled={busy || !patients.length || !selectedPatient}>{busy ? "Saving…" : role === "PATIENT" ? "Request appointment" : "Schedule appointment"}</button>
           {!patients.length && <small className="ops-hint">Register a patient profile before scheduling.</small>}
