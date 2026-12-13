@@ -21,7 +21,7 @@ describe("patient profile encryption", () => {
     process.env.PATIENT_DATA_ENCRYPTION_KEY = Buffer.alloc(32, 8).toString("base64");
     const encrypted = encryptPatientProfile({ givenName: "Synthetic", familyName: "Person", dateOfBirth: "1990-01-01" });
     const [iv, tag, payload] = encrypted.split(".");
-    const changed = payload.slice(0, -2) + (payload.endsWith("AA") ? "BB" : "AA");
+    const changed = (payload[0] === "A" ? "B" : "A") + payload.slice(1);
     expect(() => decryptPatientProfile([iv, tag, changed].join("."))).toThrow();
   });
 
