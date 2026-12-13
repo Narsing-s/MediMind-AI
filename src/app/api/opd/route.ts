@@ -4,7 +4,7 @@ import { hasPermission, isHospitalRole } from "@/lib/permissions";
 import { requireOrganizationMembership } from "@/lib/tenant";
 import { withTenantDatabase } from "@/lib/tenant-db";
 import { syntheticPatientModeEnabled } from "@/lib/synthetic-mode";
-import { recordAuditEvent } from "@/lib/audit";
+import { recordAuditEvent, recordAuditEventInTransaction } from "@/lib/audit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -65,12 +65,13 @@ export async function POST(request: NextRequest) {
       });
       if (existing) throw new Error("Patient already has an active OPD visit today.");
       const queueNumber = `OPD-${serviceDate.toISOString().slice(0,10).replaceAll("-", "")}-${randomUUID().slice(0,6).toUpperCase()}`;
-      return tx.opdVisit.create({
+      const created = await tx.opdVisit.create({
         data: { organizationId, patientId, queueNumber, serviceDate, checkedInByUserId: session.user.id },
         select: { id: true, queueNumber: true, checkedInAt: true, status: true }
       });
+      await recordAuditEventInTransaction(tx, { membership, action: "CREATE", resourceType: "OPD_VISIT", resourceId: created.id, correlationId: request.headers.get("x-correlation-id") ?? undefined });
+      return created;
     });
-    await recordAuditEvent({ membership, action: "CREATE", resourceType: "OPD_VISIT", resourceId: visit.id, correlationId: request.headers.get("x-correlation-id") ?? undefined });
     return NextResponse.json({ visit: { ...visit, checkedInAt: visit.checkedInAt.toISOString() } }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
@@ -107,12 +108,15 @@ export async function PATCH(request: NextRequest) {
       (current.status === "WAITING" && nextStatus === "CANCELLED") ||
       (current.status === "IN_CONSULTATION" && nextStatus === "COMPLETED" && ["HOSPITAL_ADMIN", "DOCTOR"].includes(membership.role));
     if (!allowed) return NextResponse.json({ error: "This role cannot perform that queue transition." }, { status: 403 });
-    const changed = await withTenantDatabase(organizationId, (tx) => tx.opdVisit.updateMany({
-      where: { id: visitId, organizationId, status: current.status },
-      data: { status: nextStatus as "IN_CONSULTATION" | "COMPLETED" | "CANCELLED" }
-    }));
-    if (!changed.count) return NextResponse.json({ error: "Queue status changed. Refresh and try again." }, { status: 409 });
-    await recordAuditEvent({ membership, action: "UPDATE", resourceType: "OPD_VISIT", resourceId: visitId, correlationId: request.headers.get("x-correlation-id") ?? undefined });
+    const changed = await withTenantDatabase(organizationId, async (tx) => {
+      const result = await tx.opdVisit.updateMany({
+        where: { id: visitId, organizationId, status: current.status },
+        data: { status: nextStatus as "IN_CONSULTATION" | "COMPLETED" | "CANCELLED" }
+      });
+      if (result.count) await recordAuditEventInTransaction(tx, { membership, action: "UPDATE", resourceType: "OPD_VISIT", resourceId: visitId, correlationId: request.headers.get("x-correlation-id") ?? undefined });
+      return result.count;
+    });
+    if (!changed) return NextResponse.json({ error: "Queue status changed. Refresh and try again." }, { status: 409 });
     return NextResponse.json({ visitId, status: nextStatus }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Unable to update OPD visit or organization access denied." }, { status: 403 });
