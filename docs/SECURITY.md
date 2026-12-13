@@ -68,3 +68,15 @@ Patient profile payloads use AES-256-GCM encryption with a separate 32-byte key.
 Patient and appointment tables enforce PostgreSQL row-level security for the dedicated non-login `medimind_app` role. Queries execute inside a transaction that sets a local organization context. The application connection must have permission to assume that restricted role; production deployment must use a non-superuser connection and independently verify that the role cannot bypass RLS. The migration owner needs permission to create the role and policies.
 
 This implementation does not yet provide verified patient identity, consent, patient-to-account linkage, retention/deletion controls, clinical access certification, encryption-key rotation, clinician scheduling/conflict checks, or independent security review. These are required before considering real patient data.
+
+
+## Synthetic staff and OPD workflow boundary
+- Staff profiles can be created only by an authenticated hospital administrator for an existing active doctor or nurse membership in the same organization.
+- This profile is a directory record, not professional credential verification, licence validation, privileging, or employment verification.
+- OPD check-in is available only to hospital administrators, doctors, and nurses. Patient and non-clinical roles cannot read or modify the queue.
+- Queue transitions are explicitly constrained: a doctor or hospital administrator may call a waiting visit and complete an in-consultation visit; a nurse may cancel a waiting visit but cannot mark a consultation as started or completed.
+- A database partial unique index prevents concurrent active OPD visits for the same patient on the same UTC service day.
+- Queue order is based on check-in time. Queue tokens are identifiers, not clinical priority scores.
+- The OPD queue must never be used for emergency triage, deterioration detection, clinical prioritization, or treatment decisions.
+- Staff profile and OPD writes append audit events inside the same database transaction as the change.
+- These screens and APIs remain synthetic-only, disabled by default, and unavailable in production.
