@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { SignOutButton } from "@/components/sign-out-button";
+import { PatientOperations } from "@/components/patient-operations";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,7 @@ export default async function Home() {
       <section className="notice"><span className="notice-icon">ⓘ</span><div><strong>Safe development environment</strong><p>This preview contains no patient records. Use synthetic data only; clinical and operational workflows are not yet enabled.</p></div></section>
       <div className="section-heading" id="departments"><div><span className="eyebrow">PLATFORM MODULES</span><h2>Hospital departments</h2><p>A unified workspace, built one safe workflow at a time.</p></div><span className="count">08 MODULES</span></div>
       <div className="module-grid">{departments.map((item) => <article className="module-card" key={item.name}><div className="module-top"><span className="module-icon">{item.icon}</span><span className={item.status === "Foundation" ? "tag ready" : "tag"}>{item.status}</span></div><h3>{item.name}</h3><p>{item.detail}</p><span className="module-link">View module <span>↗</span></span></article>)}</div>
+      <PatientOperations organizations={memberships.map(item => ({ id: item.organization.id, name: item.organization.name, role: item.role }))} />
       <section className="agent-panel" id="agents"><div><span className="eyebrow">AI COORDINATION</span><h2>MediMind orchestration layer</h2><p>Specialized agents will assist with bounded tasks, explain their actions, and request authorized human approval before consequential operations.</p></div><div className="agent-state"><span className="pulse"/> <strong>Not connected</strong><small>Agent tools are disabled until safety controls and access policies are implemented.</small></div></section>
       <footer>MEDIMIND AI · EARLY FOUNDATION <span>Human-led care. Responsible AI.</span></footer>
     </section>
