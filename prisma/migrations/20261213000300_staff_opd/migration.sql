@@ -41,6 +41,7 @@ CREATE UNIQUE INDEX "OpdVisit_one_active_per_patient_day_key" ON "OpdVisit"("org
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "StaffProfile", "OpdVisit" TO medimind_app;
 GRANT INSERT ON TABLE "AuditEvent" TO medimind_app;
+GRANT REFERENCES ON TABLE "Membership", "User", "Organization" TO medimind_app;
 
 ALTER TABLE "StaffProfile" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "StaffProfile" FORCE ROW LEVEL SECURITY;
