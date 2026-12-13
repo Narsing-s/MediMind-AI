@@ -16,8 +16,10 @@ export type SyntheticPatientProfile = {
 
 export function encryptOpaquePayload(payload: unknown): string {
   const iv = randomBytes(12);
+  const serialized = JSON.stringify(payload);
+  if (typeof serialized !== "string") throw new Error("Payload cannot be serialized.");
   const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
-  const ciphertext = Buffer.concat([cipher.update(JSON.stringify(payload), "utf8"), cipher.final()]);
+  const ciphertext = Buffer.concat([cipher.update(serialized, "utf8"), cipher.final()]);
   return [iv, cipher.getAuthTag(), ciphertext].map((part) => part.toString("base64")).join(".");
 }
 
