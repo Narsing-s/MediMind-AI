@@ -40,6 +40,7 @@ CREATE INDEX "OpdVisit_organizationId_patientId_serviceDate_idx" ON "OpdVisit"("
 CREATE UNIQUE INDEX "OpdVisit_one_active_per_patient_day_key" ON "OpdVisit"("organizationId", "patientId", "serviceDate") WHERE "status" IN ('WAITING', 'IN_CONSULTATION');
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "StaffProfile", "OpdVisit" TO medimind_app;
+GRANT INSERT ON TABLE "AuditEvent" TO medimind_app;
 
 ALTER TABLE "StaffProfile" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "StaffProfile" FORCE ROW LEVEL SECURITY;
