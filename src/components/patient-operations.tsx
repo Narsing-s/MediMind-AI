@@ -108,7 +108,7 @@ export function PatientOperations({ organizations }: { organizations: Organizati
 
   return <section className="patient-ops" aria-label="Patient and appointment operations">
     <div className="ops-heading"><div><span className="eyebrow">PATIENT ADMINISTRATION</span><h2>Patient & appointment desk</h2><p>Early workflow using minimum registration details and synthetic test data.</p></div>
-      {organizations.length > 1 && <label className="org-picker">Hospital<select value={organizationId} onChange={event => { setOrganizationId(event.target.value); setMessage(""); }} aria-label="Select hospital">{organizations.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
+      {organizations.length > 1 && <label className="org-picker">Hospital<select value={organizationId} onChange={event => { setOrganizationId(event.target.value); setSelectedPatient(""); setProviderUserId(""); setMessage(""); }} aria-label="Select hospital">{organizations.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
     </div>
     {message && <p className="ops-message" role="status">{message}</p>}
     <div className="ops-grid">
