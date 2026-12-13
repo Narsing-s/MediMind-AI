@@ -3,12 +3,11 @@
 ## Phase 0 — Foundation
 - [x] Initialize repository and documentation
 - [x] Add responsive dashboard shell
-- [x] Add health endpoint
+- [x] Add health endpoint and security headers
 - [x] Add FHIR R4 integration boundary and unit tests
-- [x] Add baseline security headers
 - [x] Add CI workflow
 
-## Phase 1 — Identity and tenant foundation (in progress)
+## Phase 1 — Identity and tenant foundation
 - [x] Add Better Auth email/password and server-side sessions
 - [x] Add PostgreSQL/Prisma user, organization, and membership models
 - [x] Add hospital roles and deny-by-default permission matrix
@@ -19,14 +18,21 @@
 - [ ] Add MFA and session/device management
 - [ ] Add invitation and membership lifecycle
 - [ ] Add PostgreSQL row-level security for all tenant-owned clinical tables
-- [ ] Add cross-tenant integration tests and security review
+- [ ] Add cross-tenant integration tests and independent security review
 
-## Phase 2 — Patient administration
-- [ ] Synthetic patient fixtures
-- [ ] Patient registration and demographic updates
-- [ ] Patient portal profile and preferences
-- [ ] Appointment scheduling and cancellation
-- [ ] Notifications adapter with mock provider
+## Phase 2 — Patient administration and appointments (initial slice implemented)
+- [x] Tenant-scoped patient profiles and generated medical record numbers
+- [x] Patient self-service profile creation for linked patient accounts
+- [x] Patient directory access restricted by role and tenant
+- [x] Appointment request and staff scheduling endpoints
+- [x] Doctor directory scoped to active hospital memberships
+- [x] Appointment confirmation, cancellation, and completion transitions
+- [x] Audit events committed atomically with patient/appointment writes
+- [ ] Patient profile update and correction workflow
+- [ ] Consent capture, guardian/dependent support, and identity verification
+- [ ] Clinic hours, slot duration, provider leave, and robust conflict detection
+- [ ] Notifications adapter and reminders (mock provider first)
+- [ ] Pagination, search, export controls, and retention workflow
 
 ## Phase 3 — Hospital operations
 - [ ] OPD queues and encounter workflow
