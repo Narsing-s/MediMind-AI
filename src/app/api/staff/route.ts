@@ -73,13 +73,14 @@ export async function POST(request: NextRequest) {
     });
     if (!target) return NextResponse.json({ error: "Select an active doctor or nurse in this hospital." }, { status: 400 });
     const profile = await withTenantDatabase(organizationId, async (tx) => {
+      const existingProfile = await tx.staffProfile.findUnique({ where: { organizationId_userId: { organizationId, userId } }, select: { id: true } });
       const createdProfile = await tx.staffProfile.upsert({
       where: { organizationId_userId: { organizationId, userId } },
       create: { organizationId, userId, displayName, designation, department, extension: extension || null },
       update: { displayName, designation, department, extension: extension || null, isActive: true },
       select: { id: true, userId: true, displayName: true, designation: true, department: true, extension: true }
       });
-      await recordAuditEventInTransaction(tx, { membership, action: "CREATE", resourceType: "STAFF_PROFILE", resourceId: createdProfile.id, correlationId: request.headers.get("x-correlation-id") ?? undefined });
+      await recordAuditEventInTransaction(tx, { membership, action: existingProfile ? "UPDATE" : "CREATE", resourceType: "STAFF_PROFILE", resourceId: createdProfile.id, correlationId: request.headers.get("x-correlation-id") ?? undefined });
       return createdProfile;
     });
     return NextResponse.json({ profile }, { status: 201, headers: { "Cache-Control": "no-store" } });
