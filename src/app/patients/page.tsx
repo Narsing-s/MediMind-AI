@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { hasPermission, isHospitalRole } from "@/lib/permissions";
 import { requireOrganizationMembership } from "@/lib/tenant";
 import { withTenantDatabase } from "@/lib/tenant-db";
+import { recordAuditEvent } from "@/lib/audit";
 import { decryptPatientProfile } from "@/lib/patient-encryption";
 import { syntheticPatientModeEnabled } from "@/lib/synthetic-mode";
 import { PatientRegistrationForm } from "@/components/patient-registration-form";
@@ -39,6 +40,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
         select: { id: true, recordNumber: true, profileCiphertext: true, createdAt: true }
       }));
       patients = rows.map((row) => ({ id: row.id, recordNumber: row.recordNumber, ...decryptPatientProfile(row.profileCiphertext), createdAt: row.createdAt.toISOString() }));
+      await recordAuditEvent({ membership: { organizationId: selected.organizationId, userId: session.user.id }, action: "READ", resourceType: "PATIENT" });
     } catch {
       loadError = "Unable to load the synthetic directory. Check the database migration and encryption key.";
     }
