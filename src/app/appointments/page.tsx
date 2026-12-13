@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
@@ -19,9 +20,9 @@ export default async function AppointmentsPage() {
     orderBy: { createdAt: "asc" }
   });
   const selected = memberships[0];
-  if (!selected) return <main className="patient-page"><a href="/">← Dashboard</a><h1>Appointments</h1><p>You do not have an active hospital membership.</p></main>;
+  if (!selected) return <main className="patient-page"><Link href="/">← Dashboard</Link><h1>Appointments</h1><p>You do not have an active hospital membership.</p></main>;
   if (!isHospitalRole(selected.role) || selected.role === "PATIENT" || !hasPermission(selected.role, "appointment:read")) {
-    return <main className="patient-page"><a href="/">← Dashboard</a><h1>Appointments</h1><p>Your hospital role does not allow appointment access.</p></main>;
+    return <main className="patient-page"><Link href="/">← Dashboard</Link><h1>Appointments</h1><p>Your hospital role does not allow appointment access.</p></main>;
   }
   let patients: Array<{ id: string; recordNumber: string }> = [];
   let appointments: Array<{ id: string; patientId: string; patientRecordNumber: string; startsAt: string; status: "SCHEDULED" | "CANCELLED" | "COMPLETED" }> = [];
@@ -43,7 +44,7 @@ export default async function AppointmentsPage() {
     }
   }
   return <main className="patient-page">
-    <header className="patient-page-header"><div><a href="/">← Hospital dashboard</a><span className="eyebrow">PATIENT SERVICES</span><h1>Appointments</h1><p>{selected.organization.name} · development workspace</p></div><span className="synthetic-chip">Synthetic data only</span></header>
+    <header className="patient-page-header"><div><Link href="/">← Hospital dashboard</Link><span className="eyebrow">PATIENT SERVICES</span><h1>Appointments</h1><p>{selected.organization.name} · development workspace</p></div><span className="synthetic-chip">Synthetic data only</span></header>
     {!syntheticPatientModeEnabled() && <div className="patient-warning"><strong>Appointment workflows are disabled.</strong><p>Enable the synthetic-only development flag locally. Real patient scheduling is not supported.</p></div>}
     {loadError && <div className="patient-warning">{loadError}</div>}
     {syntheticPatientModeEnabled() && <AppointmentWorkspace organizationId={selected.organizationId} patients={patients} appointments={appointments} />}
