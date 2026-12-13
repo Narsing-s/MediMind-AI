@@ -97,7 +97,6 @@ model Organization {
   memberships Membership[]
   auditEvents AuditEvent[]
   patients    Patient[]
-  appointments Appointment[]
 
   @@index([name])
 }
@@ -162,7 +161,6 @@ model Appointment {
   createdByUserId   String
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
-  organization      Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   patient           Patient           @relation(fields: [organizationId, patientId], references: [organizationId, id], onDelete: Restrict)
 
   @@index([organizationId, startsAt, status])
