@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: medimind-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: medimind
+      POSTGRES_USER: medimind
+      POSTGRES_PASSWORD: medimind_dev_only
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - medimind_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medimind -d medimind"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  medimind_pgdata:

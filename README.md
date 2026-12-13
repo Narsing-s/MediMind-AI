@@ -4,32 +4,49 @@ An open-source, privacy-first hospital operations platform foundation for patien
 
 > **Development status:** Early foundation. This repository is not a medical device, EHR replacement, or clinically validated system. Use synthetic data only. Do not enter real patient information.
 
-## Product goals
+## Current foundation
 
-- Patient-facing services: registration, appointments, visit information, and follow-up coordination.
-- Hospital operations: staff workspaces, department queues, beds, laboratory and pharmacy workflows, billing, and discharge coordination.
-- AI assistance: bounded agents that summarize, route requests, and prepare drafts for authorized human review.
-- Interoperability: standards-oriented HL7 FHIR integration boundaries.
-- Safety: least-privilege access, explicit consent, auditability, and human approval for consequential actions.
-
-## Architecture
-
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md), and [docs/ROADMAP.md](docs/ROADMAP.md).
-
-## Planned stack
-
-- Next.js + TypeScript web application
-- React Native / Expo mobile client (separate app workspace, later phase)
-- Node.js API boundary
-- PostgreSQL persistence
-- FHIR R4 integration adapter
-- Provider-agnostic AI orchestration with deterministic tool permissions
-
-All infrastructure choices must remain free/open-source unless the project owner explicitly approves a cost.
+- Responsive hospital operations dashboard (existing UI preserved).
+- Email/password authentication with Better Auth and server-managed sessions.
+- PostgreSQL + Prisma schema for users, organizations, memberships, and audit events.
+- Hospital role/permission policy with deny-by-default checks.
+- Server-side organization membership guard.
+- Append-only audit event migration trigger.
+- HL7 FHIR R4 integration boundary.
+- Free local PostgreSQL development using Docker Compose.
 
 ## Local development
 
-The application workspace will be added in the foundation phase. Do not configure production credentials or real patient data in local development.
+Requirements: Node.js 20+, npm, and Docker Compose.
+
+1. Copy `.env.example` to `.env`.
+2. Replace `BETTER_AUTH_SECRET` with a fresh value from `openssl rand -base64 32`.
+3. Start the local database: `docker compose up -d`.
+4. Install dependencies: `npm install`.
+5. Generate Prisma Client: `npm run db:generate`.
+6. Apply migrations: `npm run db:deploy`.
+7. Start the app: `npm run dev`.
+8. Open `http://localhost:3000/sign-in` and register the intended administrator.
+9. Configure the three `BOOTSTRAP_*` values in `.env`, then run `npm run db:seed` to create the demo hospital and grant admin membership to that already-registered account.
+
+New accounts have no hospital access until an administrator explicitly provisions an active membership. The bootstrap seed must only be run by the trusted project/hospital owner.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Security and patient-safety requirements](docs/SECURITY.md)
+- [Identity and tenant onboarding](docs/IDENTITY.md)
+- [Implementation roadmap](docs/ROADMAP.md)
+
+## Planned platforms
+
+- Web: Next.js + TypeScript
+- Android: React Native / Expo after API contracts stabilize
+- API: Node.js route/service boundary
+- Data: PostgreSQL
+- Interoperability: HL7 FHIR R4 adapters; MuleSoft-compatible integration boundary
+
+All infrastructure choices must remain free/open-source unless the project owner explicitly approves a cost.
 
 ## Safety and privacy
 
@@ -37,7 +54,7 @@ The application workspace will be added in the foundation phase. Do not configur
 - No autonomous diagnosis, prescribing, medication changes, or emergency triage decisions.
 - Clinical content is informational workflow support and must be reviewed by qualified staff.
 - Never commit secrets, patient identifiers, medical records, or production exports.
-- Security and compliance review is required before any real-world deployment.
+- Security, clinical governance, privacy, and legal review are required before any real-world deployment.
 
 ## License
 

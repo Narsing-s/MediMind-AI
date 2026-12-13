@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -17,7 +17,11 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://medimind:medimind_dev_only@localhost:5432/medimind_test
+      BETTER_AUTH_SECRET: ci-only-secret-that-is-not-used-for-real-users-123456
+      BETTER_AUTH_URL: http://localhost:3000
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,6 +31,8 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Generate Prisma Client
+        run: npm run db:generate
       - name: Type check
         run: npm run typecheck
       - name: Lint
