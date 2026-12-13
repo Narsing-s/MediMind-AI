@@ -34,9 +34,11 @@
 - [ ] Notifications adapter with mock provider
 
 ## Phase 3 — Hospital operations
-- [ ] OPD queues and encounter workflow
+- [x] Synthetic OPD check-in and chronological waiting queue
+- [ ] Clinical encounter workflow
 - [ ] Admission, transfer, discharge, and bed capacity
-- [ ] Staff directory, shifts, and task assignment
+- [x] Synthetic doctor/nurse staff directory profiles
+- [ ] Staff shifts, availability, and task assignment
 - [ ] Department-specific access policies
 
 ## Phase 4 — Diagnostics and medication operations
