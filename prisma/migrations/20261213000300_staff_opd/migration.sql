@@ -36,6 +36,8 @@ CREATE TABLE "OpdVisit" (
 CREATE UNIQUE INDEX "OpdVisit_organizationId_queueNumber_key" ON "OpdVisit"("organizationId", "queueNumber");
 CREATE INDEX "OpdVisit_organizationId_serviceDate_status_checkedInAt_idx" ON "OpdVisit"("organizationId", "serviceDate", "status", "checkedInAt");
 CREATE INDEX "OpdVisit_organizationId_patientId_serviceDate_idx" ON "OpdVisit"("organizationId", "patientId", "serviceDate");
+-- Database-level guard against two concurrent check-ins for one patient on the same service day.
+CREATE UNIQUE INDEX "OpdVisit_one_active_per_patient_day_key" ON "OpdVisit"("organizationId", "patientId", "serviceDate") WHERE "status" IN ('WAITING', 'IN_CONSULTATION');
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "StaffProfile", "OpdVisit" TO medimind_app;
 
