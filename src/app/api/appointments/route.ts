@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   const organizationId = request.nextUrl.searchParams.get("organizationId") ?? "";
   try {
     const { membership } = await requireOrganizationMembership(organizationId);
-    if (!isHospitalRole(membership.role) || !hasPermission(membership.role, "appointment:read")) return NextResponse.json({ error: "Access denied." }, { status: 403 });
+    if (!isHospitalRole(membership.role) || membership.role === "PATIENT" || !hasPermission(membership.role, "appointment:read")) return NextResponse.json({ error: "Access denied." }, { status: 403 });
     const rows = await withTenantDatabase(organizationId, (tx) => tx.appointment.findMany({
       where: { organizationId },
       orderBy: { startsAt: "asc" },
@@ -67,5 +67,36 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ appointment: { ...created, startsAt: created.startsAt.toISOString() } }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Unable to schedule appointment. Confirm the patient belongs to this hospital." }, { status: 400 });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  if (!syntheticPatientModeEnabled()) return disabled();
+  let body: unknown;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON." }, { status: 400 }); }
+  if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid appointment update." }, { status: 400 });
+  const input = body as Record<string, unknown>;
+  const organizationId = typeof input.organizationId === "string" ? input.organizationId : "";
+  const appointmentId = typeof input.appointmentId === "string" ? input.appointmentId : "";
+  if (input.synthetic !== true || input.status !== "CANCELLED" || !appointmentId || appointmentId.length > 128) {
+    return NextResponse.json({ error: "Only cancellation of a synthetic appointment is supported." }, { status: 400 });
+  }
+  try {
+    const { session, membership } = await requireOrganizationMembership(organizationId);
+    if (!isHospitalRole(membership.role) || membership.role === "PATIENT" || !hasPermission(membership.role, "appointment:write")) {
+      return NextResponse.json({ error: "Staff authorization required." }, { status: 403 });
+    }
+    const changed = await withTenantDatabase(organizationId, async (tx) => {
+      const result = await tx.appointment.updateMany({
+        where: { id: appointmentId, organizationId, status: "SCHEDULED" },
+        data: { status: "CANCELLED" }
+      });
+      return result.count;
+    });
+    if (!changed) return NextResponse.json({ error: "Appointment not found or no longer cancellable." }, { status: 404 });
+    await recordAuditEvent({ membership, action: "UPDATE", resourceType: "APPOINTMENT", resourceId: appointmentId, correlationId: request.headers.get("x-correlation-id") ?? undefined });
+    return NextResponse.json({ status: "CANCELLED", updatedBy: session.user.id }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ error: "Unable to cancel appointment or organization access denied." }, { status: 403 });
   }
 }
