@@ -26,7 +26,6 @@ CREATE TABLE "Appointment" (
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "Appointment_pkey" PRIMARY KEY ("id"),
-  CONSTRAINT "Appointment_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "Appointment_patient_tenant_fkey" FOREIGN KEY ("organizationId", "patientId") REFERENCES "Patient"("organizationId", "id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 CREATE INDEX "Appointment_organizationId_startsAt_status_idx" ON "Appointment"("organizationId", "startsAt", "status");
