@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type PatientOption = { id: string; recordNumber: string };
 type Visit = { id: string; queueNumber: string; checkedInAt: string; status: "WAITING" | "IN_CONSULTATION" | "COMPLETED" | "CANCELLED"; patient: { recordNumber: string }; position: number };
@@ -11,14 +11,14 @@ export function OpdWorkspace({ organizationId, patients, role }: { organizationI
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     const response = await fetch(`/api/opd?organizationId=${encodeURIComponent(organizationId)}`, { cache: "no-store" });
     const result = await response.json() as { visits?: Visit[]; error?: string };
     if (!response.ok) throw new Error(result.error ?? "Unable to load OPD queue.");
     setVisits(result.visits ?? []);
-  }
+  }, [organizationId]);
 
-  useEffect(() => { void load().catch((reason: unknown) => setMessage(reason instanceof Error ? reason.message : "Unable to load queue.")); }, [organizationId]);
+  useEffect(() => { void load().catch((reason: unknown) => setMessage(reason instanceof Error ? reason.message : "Unable to load queue.")); }, [load]);
 
   async function checkIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -76,7 +76,7 @@ export function OpdWorkspace({ organizationId, patients, role }: { organizationI
       <p className="patient-form-footnote">A patient may have only one active OPD visit per UTC service day. This is a queue demo, not clinical triage or emergency prioritization.</p>
       <div className="opd-stats"><div><strong>{activeVisits.length}</strong><span>Active queue</span></div><div><strong>{visits.filter((visit) => visit.status === "COMPLETED").length}</strong><span>Completed</span></div></div>
     </section>
-    <section className="patient-directory-card"><div className="patient-card-heading"><div><span className="eyebrow">TODAY'S QUEUE · UTC</span><h2>OPD waiting room</h2></div><span className="count">{visits.length} VISITS</span></div>
+    <section className="patient-directory-card"><div className="patient-card-heading"><div><span className="eyebrow">TODAY’S QUEUE · UTC</span><h2>OPD waiting room</h2></div><span className="count">{visits.length} VISITS</span></div>
       {visits.length === 0 ? <div className="patient-empty"><span>◷</span><strong>Queue is empty</strong><p>Check in a synthetic patient to create the first queue token.</p></div> :
         <div className="patient-table-wrap"><table className="patient-table"><thead><tr><th>Position</th><th>Queue token</th><th>Patient record</th><th>Checked in</th><th>Status</th><th>Action</th></tr></thead><tbody>{visits.map((visit) => <tr key={visit.id}><td><strong>#{visit.position}</strong></td><td>{visit.queueNumber}</td><td>{visit.patient.recordNumber}</td><td>{new Date(visit.checkedInAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</td><td><span className={`appointment-status ${visit.status === "WAITING" ? "scheduled" : ""}`}>{visit.status.replaceAll("_", " ")}</span></td><td>{visit.status === "WAITING" ? <div className="queue-actions">{canStart && <button className="queue-action" disabled={busy} onClick={() => void transition(visit.id, "IN_CONSULTATION")}>Call</button>}<button className="cancel-appointment" disabled={busy} onClick={() => void transition(visit.id, "CANCELLED")}>Cancel</button></div> : visit.status === "IN_CONSULTATION" && canStart ? <button className="queue-action" disabled={busy} onClick={() => void transition(visit.id, "COMPLETED")}>Complete</button> : "—"}</td></tr>)}</tbody></table></div>}
     </section>
