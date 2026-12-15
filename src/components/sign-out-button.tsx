@@ -1,9 +1,5 @@
 "use client";
-import { authClient } from "@/lib/auth-client";
-
+import { signOutDemo } from "@/lib/local-store";
 export function SignOutButton() {
-  return <button className="sign-out" onClick={async () => {
-    await authClient.signOut();
-    window.location.assign("/sign-in");
-  }}>Sign out</button>;
+  return <button className="sign-out" onClick={()=>{signOutDemo();window.location.assign("/sign-in");}}>Sign out</button>;
 }

@@ -1,25 +1,11 @@
+"use client";
 import Link from "next/link";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { StaffWorkspace } from "@/components/staff-workspace";
-import { syntheticPatientModeEnabled } from "@/lib/synthetic-mode";
-
-export const dynamic = "force-dynamic";
-
-export default async function StaffPage() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) redirect("/sign-in");
-  const membership = await prisma.membership.findFirst({
-    where: { userId: session.user.id, status: "ACTIVE", role: "HOSPITAL_ADMIN" },
-    select: { organizationId: true, organization: { select: { name: true } } },
-    orderBy: { createdAt: "asc" }
-  });
-  if (!membership) return <main className="patient-page"><Link href="/">← Dashboard</Link><h1>Staff directory</h1><p>Hospital administrator membership is required.</p></main>;
-  return <main className="patient-page">
-    <header className="patient-page-header"><div><Link href="/">← Hospital dashboard</Link><span className="eyebrow">STAFF OPERATIONS</span><h1>Staff directory</h1><p>{membership.organization.name} · development workspace</p></div><span className="synthetic-chip">Synthetic data only</span></header>
-    {!syntheticPatientModeEnabled() ? <div className="patient-warning"><strong>Staff workflows are disabled.</strong><p>Enable the synthetic-only development flag locally. Production staff operations are not supported by this release.</p></div> : <StaffWorkspace organizationId={membership.organizationId} />}
-    <p className="patient-disclaimer">Profiles describe existing doctor and nurse memberships only. This does not validate qualifications, registration, credentialing, employment status or shift availability.</p>
-  </main>;
+import {useEffect,useState,type FormEvent} from "react";
+import {currentUser,readStore,saveStaff,type DemoStaff} from "@/lib/local-store";
+export default function StaffPage(){
+ const [rows,setRows]=useState<DemoStaff[]>([]),[ready,setReady]=useState(false),[message,setMessage]=useState("");
+ useEffect(()=>{if(!currentUser()){location.replace("/sign-in");return;}setRows(readStore().staff);setReady(true);},[]);
+ function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();const f=new FormData(e.currentTarget);saveStaff({displayName:String(f.get("displayName")).trim(),designation:String(f.get("designation")).trim(),department:String(f.get("department")).trim(),extension:String(f.get("extension")).trim()});setRows(readStore().staff);e.currentTarget.reset();setMessage("Demo staff profile saved locally.");}
+ if(!ready)return <main className="patient-page">Loading…</main>;
+ return <main className="patient-page"><header className="patient-page-header"><div><Link href="/">← Hospital dashboard</Link><span className="eyebrow">STAFF OPERATIONS</span><h1>Staff directory</h1><p>Browser-local demo workspace</p></div><span className="synthetic-chip">Fictional data only</span></header><div className="patient-warning">Demo profiles are not verified identities, qualifications, licenses or employment records.</div><div className="staff-layout"><section className="patient-form-card"><div className="patient-card-heading"><div><span className="eyebrow">TEAM DIRECTORY</span><h2>Add demo staff profile</h2></div></div><form className="patient-form" onSubmit={submit}><label>Display name<input name="displayName" maxLength={80} required/></label><label>Designation<input name="designation" placeholder="Doctor / Nurse / Admin" maxLength={80} required/></label><label>Department<input name="department" maxLength={80} required/></label><label>Internal extension (optional)<input name="extension" maxLength={10}/></label><button className="auth-submit">Save profile</button></form>{message&&<p className="patient-feedback" role="status">{message}</p>}</section><section className="patient-directory-card"><div className="patient-card-heading"><div><span className="eyebrow">LOCAL TEAM</span><h2>Staff profiles</h2></div><span className="count">{rows.length}</span></div>{rows.length===0?<div className="patient-empty"><strong>No demo staff yet</strong></div>:<div className="staff-list">{rows.map(p=><article className="staff-row" key={p.id}><div className="staff-avatar">{p.displayName.split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()}</div><div className="staff-info"><strong>{p.displayName}</strong><span>{p.designation} · {p.department}</span></div>{p.extension&&<span className="staff-extension">Ext. {p.extension}</span>}</article>)}</div>}</section></div><p className="patient-disclaimer">Local demo only. Not for managing real hospital personnel.</p></main>;
 }
