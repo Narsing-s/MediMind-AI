@@ -1,4 +1,8 @@
-import { toNextJsHandler } from "better-auth/next-js";
-import { auth } from "@/lib/auth";
+import { NextResponse } from "next/server";
 
-export const { GET, POST } = toNextJsHandler(auth);
+// Authentication endpoints are intentionally disabled in local-only demo mode.
+function disabled() {
+  return NextResponse.json({ error: "Server authentication is disabled in local demo mode." }, { status: 404 });
+}
+export const GET = disabled;
+export const POST = disabled;
