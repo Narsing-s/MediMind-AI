@@ -23,6 +23,19 @@ enum MembershipStatus {
   SUSPENDED
 }
 
+enum AppointmentStatus {
+  SCHEDULED
+  CANCELLED
+  COMPLETED
+}
+
+enum OpdVisitStatus {
+  WAITING
+  IN_CONSULTATION
+  COMPLETED
+  CANCELLED
+}
+
 model User {
   id            String       @id
   name          String
@@ -90,6 +103,7 @@ model Organization {
   updatedAt   DateTime     @updatedAt
   memberships Membership[]
   auditEvents AuditEvent[]
+  patients    Patient[]
 
   @@index([name])
 }
@@ -102,6 +116,7 @@ model Membership {
   status         MembershipStatus @default(ACTIVE)
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
+  staffProfile   StaffProfile?
   organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -126,4 +141,73 @@ model AuditEvent {
   @@index([organizationId, createdAt])
   @@index([actorUserId, createdAt])
   @@index([resourceType, resourceId])
+}
+
+model Patient {
+  id                String   @id @default(cuid())
+  organizationId    String
+  recordNumber      String
+  profileCiphertext String   @db.Text
+  createdByUserId   String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  appointments      Appointment[]
+  opdVisits         OpdVisit[]
+
+  @@unique([organizationId, recordNumber])
+  @@unique([organizationId, id])
+  @@index([organizationId, createdAt])
+}
+
+model Appointment {
+  id                String            @id @default(cuid())
+  organizationId    String
+  patientId         String
+  startsAt          DateTime
+  status            AppointmentStatus @default(SCHEDULED)
+  detailsCiphertext String            @db.Text
+  createdByUserId   String
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  patient           Patient           @relation(fields: [organizationId, patientId], references: [organizationId, id], onDelete: Restrict)
+
+  @@index([organizationId, startsAt, status])
+  @@index([organizationId, patientId])
+}
+
+
+model StaffProfile {
+  id             String     @id @default(cuid())
+  organizationId String
+  userId         String
+  displayName    String
+  designation    String
+  department     String
+  extension      String?
+  isActive       Boolean    @default(true)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  membership     Membership @relation(fields: [organizationId, userId], references: [organizationId, userId], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([organizationId, department, isActive])
+}
+
+model OpdVisit {
+  id                String        @id @default(cuid())
+  organizationId    String
+  patientId         String
+  queueNumber       String
+  serviceDate       DateTime      @db.Date
+  checkedInAt       DateTime      @default(now())
+  status            OpdVisitStatus @default(WAITING)
+  checkedInByUserId String
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  patient           Patient       @relation(fields: [organizationId, patientId], references: [organizationId, id], onDelete: Restrict)
+
+  @@unique([organizationId, queueNumber])
+  @@index([organizationId, serviceDate, status, checkedInAt])
+  @@index([organizationId, patientId, serviceDate])
 }

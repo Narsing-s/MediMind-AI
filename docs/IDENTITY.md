@@ -33,3 +33,16 @@ AuditEvent captures actor, organization, action, resource type/identifier, corre
 This is an initial identity and membership foundation, not production-grade hospital IAM. It does not yet include email verification delivery, MFA, SSO, account recovery workflows, invitation lifecycle, database row-level security for future clinical tables, formal access recertification, or independent penetration testing. The current organization membership helper is the mandatory server-side gate; future data repositories must centralize tenant filters and add cross-tenant integration tests.
 
 No real patient information may be entered until the complete security, privacy, clinical governance, and legal release gates are satisfied.
+
+
+## Synthetic patient and appointment workflow (development only)
+1. Generate a separate 32-byte encryption key: `openssl rand -base64 32`.
+2. Set `PATIENT_DATA_ENCRYPTION_KEY` in your local `.env`; never reuse the authentication secret.
+3. Set `MEDIMIND_ENABLE_SYNTHETIC_PATIENTS=true` only in a local development environment.
+4. Apply the patient migration: `npm run db:deploy`, then regenerate the Prisma client: `npm run db:generate`.
+5. Ensure the PostgreSQL migration owner can create the `medimind_app` non-login role. The runtime database connection must be permitted to `SET ROLE medimind_app`; it must not connect as a superuser.
+6. Sign in as a hospital administrator, doctor, or nurse with an active hospital membership. Open Patient services to create fictional records, then Appointments to schedule/cancel fictional visits.
+
+Patient profile payloads are encrypted using AES-256-GCM before persistence. Patient and appointment tables use PostgreSQL row-level security, and tenant-scoped operations switch to the restricted `medimind_app` role and set a transaction-local organization context. These protections are a development baseline, not an independently audited production control.
+
+The API refuses all patient and appointment operations in production. Do not use real patient names, dates, identifiers, contact details, clinical notes, or any other real health information. The scheduling workflow does not implement clinician availability, patient identity linking, reminders, clinical triage, or treatment.
