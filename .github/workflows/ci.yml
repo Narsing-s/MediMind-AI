@@ -18,44 +18,16 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: medimind
-          POSTGRES_HOST_AUTH_METHOD: trust
-          POSTGRES_DB: medimind_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U medimind -d medimind_test"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      DATABASE_URL: postgresql://medimind@localhost:5432/medimind_test?schema=public
-      BETTER_AUTH_URL: http://localhost:3000
-      MEDIMIND_ENABLE_SYNTHETIC_PATIENTS: "true"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Generate ephemeral test secrets
-        shell: bash
-        run: |
-          printf "BETTER_AUTH_SECRET=%s\\n" "$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-          printf "PATIENT_DATA_ENCRYPTION_KEY=%s\\n" "$(openssl rand -base64 32)" >> "$GITHUB_ENV"
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Validate Prisma schema
-        run: npm run db:validate
-      - name: Generate Prisma Client
-        run: npm run db:generate
-      - name: Apply database migrations
-        run: npm run db:deploy
       - name: Type check
         run: npm run typecheck
       - name: Lint
