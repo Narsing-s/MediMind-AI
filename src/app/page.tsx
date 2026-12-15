@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { currentUser, type DemoUser } from "@/lib/local-store";
@@ -21,7 +22,7 @@ export default function Home() {
   useEffect(()=>{const found=currentUser();if(!found)router.replace("/sign-in");else setUser(found);},[router]);
   if(!user)return <main className="shell"><section className="main-panel">Loading local workspace…</section></main>;
   return <main className="shell"><aside className="sidebar">
-    <a className="brand" href="/"><span className="brand-mark">M</span><span>MediMind<span className="brand-ai"> AI</span></span></a>
+    <Link className="brand" href="/"><span className="brand-mark">M</span><span>MediMind<span className="brand-ai"> AI</span></span></Link>
     <p className="nav-label">WORKSPACE</p><a className="nav-item active" href="#overview">▦ <span>Overview</span></a><a className="nav-item" href="#departments">✚ <span>Departments</span></a><a className="nav-item" href="#agents">✧ <span>AI agents</span></a>
     <div className="sidebar-bottom"><div className="avatar">{user.name.slice(0,2).toUpperCase()}</div><div><strong>{user.name}</strong><small>Local demo profile</small></div></div>
   </aside><section className="main-panel" id="overview">
