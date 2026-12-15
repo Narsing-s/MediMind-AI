@@ -24,7 +24,7 @@ export default function SignInPage() {
       {message && <p className="auth-message" role="alert">{message}</p>}
       <button className="auth-submit" type="submit">Enter local demo</button>
     </form>
-    <p className="auth-footnote">Your demo profile and fictional records stay in this browser's local storage. They do not sync to other devices.</p>
+    <p className="auth-footnote">Your demo profile and fictional records stay in this browser&apos;s local storage. They do not sync to other devices.</p>
     <p className="auth-safe">Demo only · Never enter real patient information.</p>
   </section></main>;
 }
