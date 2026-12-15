@@ -1,47 +1,14 @@
+"use client";
 import Link from "next/link";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { hasPermission, isHospitalRole } from "@/lib/permissions";
-import { requireOrganizationMembership } from "@/lib/tenant";
-import { withTenantDatabase } from "@/lib/tenant-db";
-import { syntheticPatientModeEnabled } from "@/lib/synthetic-mode";
-import { OpdWorkspace } from "@/components/opd-workspace";
-
-export const dynamic = "force-dynamic";
-
-export default async function OpdPage() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) redirect("/sign-in");
-  const membership = await prisma.membership.findFirst({
-    where: { userId: session.user.id, status: "ACTIVE", role: { in: ["HOSPITAL_ADMIN", "DOCTOR", "NURSE"] } },
-    select: { organizationId: true, role: true, organization: { select: { name: true } } },
-    orderBy: { createdAt: "asc" }
-  });
-  if (!membership || !isHospitalRole(membership.role) || !hasPermission(membership.role, "opd:read")) {
-    return <main className="patient-page"><Link href="/">← Dashboard</Link><h1>OPD queue</h1><p>Doctor, nurse or hospital administrator access is required.</p></main>;
-  }
-  let patients: Array<{ id: string; recordNumber: string }> = [];
-  let loadError = "";
-  if (syntheticPatientModeEnabled()) {
-    try {
-      await requireOrganizationMembership(membership.organizationId);
-      patients = await withTenantDatabase(membership.organizationId, (tx) => tx.patient.findMany({
-        where: { organizationId: membership.organizationId },
-        orderBy: { recordNumber: "asc" },
-        take: 100,
-        select: { id: true, recordNumber: true }
-      }));
-    } catch {
-      loadError = "Unable to load the synthetic patient list. Check database migration and tenant database configuration.";
-    }
-  }
-  return <main className="patient-page">
-    <header className="patient-page-header"><div><Link href="/">← Hospital dashboard</Link><span className="eyebrow">OUTPATIENT DEPARTMENT</span><h1>OPD check-in & queue</h1><p>{membership.organization.name} · development workspace</p></div><span className="synthetic-chip">Synthetic data only</span></header>
-    {!syntheticPatientModeEnabled() && <div className="patient-warning"><strong>OPD workflows are disabled.</strong><p>Enable the synthetic-only development flag locally. Real patient operations are not supported.</p></div>}
-    {loadError && <div className="patient-warning">{loadError}</div>}
-    {syntheticPatientModeEnabled() && <OpdWorkspace organizationId={membership.organizationId} patients={patients} role={membership.role} />}
-    <p className="patient-disclaimer">Queue ordering is chronological. This module does not perform medical triage, emergency prioritization, diagnosis, treatment, or clinician decision support.</p>
-  </main>;
+import {useEffect,useState} from "react";
+import {currentUser,readStore,checkIn,updateVisit,type DemoPatient,type DemoVisit} from "@/lib/local-store";
+export default function OpdPage(){
+ const [patients,setPatients]=useState<DemoPatient[]>([]),[visits,setVisits]=useState<DemoVisit[]>([]),[patientId,setPatientId]=useState(""),[message,setMessage]=useState(""),[ready,setReady]=useState(false);
+ function refresh(){const s=readStore();setPatients(s.patients);setVisits(s.visits);}
+ useEffect(()=>{if(!currentUser()){location.replace("/sign-in");return;}refresh();setReady(true);},[]);
+ if(!ready)return <main className="patient-page">Loading…</main>;
+ const active=visits.filter(v=>v.status==="WAITING"||v.status==="IN_CONSULTATION");
+ return <main className="patient-page"><header className="patient-page-header"><div><Link href="/">← Hospital dashboard</Link><span className="eyebrow">OUTPATIENT DEPARTMENT</span><h1>OPD check-in & queue</h1><p>Browser-local queue demonstration</p></div><span className="synthetic-chip">Fictional data only</span></header><div className="patient-warning">Queue tokens are stored only in this browser. This is not triage, emergency prioritization or a clinical queue.</div>
+ <div className="opd-layout"><section className="patient-form-card"><div className="patient-card-heading"><div><span className="eyebrow">FRONT DESK</span><h2>Patient check-in</h2></div></div>{patients.length===0?<p className="appointment-empty-note">Register a demo patient first.</p>:<form className="patient-form" onSubmit={e=>{e.preventDefault();try{const v=checkIn(patientId);setMessage("Checked in. Queue token: "+v.queueNumber);setPatientId("");refresh();}catch(err){setMessage(err instanceof Error?err.message:"Unable to check in.");}}}><label>Patient record<select value={patientId} onChange={e=>setPatientId(e.target.value)} required><option value="" disabled>Select a patient</option>{patients.map(p=><option key={p.id} value={p.id}>{p.recordNumber}</option>)}</select></label><button className="auth-submit" disabled={!patientId}>Check in to demo queue</button></form>}{message&&<p className="patient-feedback" role="status">{message}</p>}<div className="opd-stats"><div><strong>{active.length}</strong><span>Active queue</span></div><div><strong>{visits.filter(v=>v.status==="COMPLETED").length}</strong><span>Completed</span></div></div></section>
+ <section className="patient-directory-card"><div className="patient-card-heading"><div><span className="eyebrow">TODAY’S QUEUE</span><h2>Waiting room</h2></div><span className="count">{visits.length} visits</span></div>{visits.length===0?<div className="patient-empty"><strong>Queue is empty</strong></div>:<div className="patient-table-wrap"><table className="patient-table"><thead><tr><th>Position</th><th>Token</th><th>Patient</th><th>Checked in</th><th>Status</th><th>Action</th></tr></thead><tbody>{visits.map((v,i)=><tr key={v.id}><td>#{i+1}</td><td>{v.queueNumber}</td><td>{patients.find(p=>p.id===v.patientId)?.recordNumber??"Unknown"}</td><td>{new Date(v.checkedInAt).toLocaleTimeString("en-IN")}</td><td>{v.status.replaceAll("_"," ")}</td><td>{v.status==="WAITING"?<div className="queue-actions"><button className="queue-action" onClick={()=>{updateVisit(v.id,"IN_CONSULTATION");refresh();}}>Call</button><button className="cancel-appointment" onClick={()=>{updateVisit(v.id,"CANCELLED");refresh();}}>Cancel</button></div>:v.status==="IN_CONSULTATION"?<button className="queue-action" onClick={()=>{updateVisit(v.id,"COMPLETED");refresh();}}>Complete</button>:"—"}</td></tr>)}</tbody></table></div>}</section></div><p className="patient-disclaimer">Demo queue only. No clinical triage or medical prioritization.</p></main>;
 }
